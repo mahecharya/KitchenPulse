@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+secret=$(sed -n 's/^CDC_PASSWORD=//p' .stream.env)
+scripts/demo exec -T postgres psql -X -U kitchen_admin -d kitchenpulse -v ON_ERROR_STOP=1 -v secret="$secret" < scripts/setup-cdc.sql
+scripts/demo exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic inventory.movements.v1 --partitions 1 --replication-factor 1

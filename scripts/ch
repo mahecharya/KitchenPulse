@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$(dirname "$0")/demo" exec -T clickhouse sh -c 'exec clickhouse-client --user pulse --password "$CLICKHOUSE_PASSWORD" "$@"' sh "$@"

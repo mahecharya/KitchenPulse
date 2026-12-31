@@ -1,0 +1,13 @@
+groups:
+  - name: KitchenPulse
+    rules:
+      - alert: LowStock
+        expr: kitchen_low_stock == 1
+        for: 10s
+        annotations:
+          summary: "{{ $labels.ingredient }} is at or below its reorder point"
+      - alert: PipelineUnhealthy
+        expr: (up{job="kitchen"} == 0) or (kitchen_jobs_running != 2) or (time() - kitchen_checkpoint_seconds > 90)
+        for: 45s
+        annotations:
+          summary: "Check pipeline availability and checkpoint progress"
