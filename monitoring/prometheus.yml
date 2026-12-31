@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+rule_files: [/etc/prometheus/kitchen-rules.yml]
+scrape_configs:
+  - job_name: kitchen
+    static_configs:
+      - targets: ["exporter:9101"]

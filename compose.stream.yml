@@ -1,0 +1,104 @@
+x-flink: &flink
+  image: flink:1.20-scala_2.12-java17
+  entrypoint: ["/bin/sh", "/flink-entry.sh"]
+  environment:
+    CDC_PASSWORD: ${CDC_PASSWORD:?run scripts/start.sh}
+    CH_PASSWORD: ${CH_WRITER_PASSWORD:?run scripts/start.sh}
+    FLINK_PROPERTIES: |
+      jobmanager.rpc.address: jobmanager
+      taskmanager.numberOfTaskSlots: 2
+      parallelism.default: 1
+      taskmanager.memory.process.size: 1600m
+      jobmanager.memory.process.size: 1100m
+      state.checkpoints.dir: file:///state/checkpoints
+      execution.checkpointing.externalized-checkpoint-retention: RETAIN_ON_CANCELLATION
+      rest.bind-address: 0.0.0.0
+  volumes:
+    - ./target:/build:ro
+    - ./scripts/flink-entry.sh:/flink-entry.sh:ro
+    - state:/state
+
+services:
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - broker:/var/lib/kafka/data
+  jobmanager:
+    <<: *flink
+    command: jobmanager
+    ports: ["127.0.0.1:8081:8081"]
+  taskmanager:
+    <<: *flink
+    command: taskmanager
+    depends_on: [jobmanager]
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: pulse
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD}
+    volumes:
+      - analytics:/var/lib/clickhouse
+  grafana:
+    image: grafana/grafana:12.3.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      CH_READER_PASSWORD: ${CH_READER_PASSWORD}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/kitchen.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./target/plugins:/var/lib/grafana/plugins:ro
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/dashboards:ro
+      - grafana:/var/lib/grafana
+  exporter:
+    image: python:3.12-alpine
+    command: python /exporter.py
+    environment:
+      CH_READER_PASSWORD: ${CH_READER_PASSWORD}
+    volumes:
+      - ./monitoring/exporter.py:/exporter.py:ro
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/kitchen-rules.yml:/etc/prometheus/kitchen-rules.yml:ro
+    depends_on: [exporter]
+  airflow:
+    profiles: ["schedule"]
+    image: apache/airflow:slim-3.1.5-python3.12
+    command: standalone
+    ports: ["127.0.0.1:8082:8080"]
+    environment:
+      CH_READER_PASSWORD: ${CH_READER_PASSWORD}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__PARALLELISM: 2
+      AIRFLOW__API__WORKERS: 1
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: 1
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - scheduler:/opt/airflow
+
+volumes:
+  scheduler:
+  broker:
+  state:
+  analytics:
+  grafana:

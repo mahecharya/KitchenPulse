@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+if [[ ! -f .stream.env ]]; then
+    (umask 077
+    for name in CDC_PASSWORD CH_WRITER_PASSWORD CH_PASSWORD CH_READER_PASSWORD GRAFANA_PASSWORD POSTGRES_PASSWORD; do
+        echo "$name=$(openssl rand -hex 24)"
+    done > .stream.env)
+fi
+export PG_PORT=55433
+exec docker compose -p kp-demo --env-file .stream.env -f docker-compose.yml -f compose.stream.yml "$@"
