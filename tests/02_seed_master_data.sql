@@ -4,12 +4,13 @@ CREATE TEMP TABLE original_categories AS TABLE public.categories;
 CREATE TEMP TABLE original_ingredients AS TABLE public.ingredients;
 
 \ir ../database/init/02_seed_master_data.sql
+\ir ../database/init/04_seed_menu_and_recipes.sql
 
 DO $$
 BEGIN
-    IF (SELECT COUNT(*) FROM public.categories) <> 7
-        OR (SELECT COUNT(*) FROM public.ingredients) <> 30 THEN
-        RAISE EXCEPTION 'Expected 7 categories and 30 ingredients';
+    IF (SELECT COUNT(*) FROM public.categories) <> 9
+        OR (SELECT COUNT(*) FROM public.ingredients) <> 33 THEN
+        RAISE EXCEPTION 'Expected 9 categories and 33 ingredients';
     END IF;
 
     IF EXISTS (TABLE original_categories EXCEPT TABLE public.categories)
