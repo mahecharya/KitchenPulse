@@ -8,14 +8,14 @@ DECLARE
     created TIMESTAMPTZ;
     bad_name TEXT;
 BEGIN
-    INSERT INTO public.categories (category_name) VALUES ('Dairy')
+    INSERT INTO public.categories (category_name) VALUES ('Test Dairy')
         RETURNING category_id, created_at INTO dairy_id, created;
     IF dairy_id IS NULL OR created IS DISTINCT FROM CURRENT_TIMESTAMP THEN
         RAISE EXCEPTION 'Missing category defaults';
     END IF;
 
     INSERT INTO public.ingredients (ingredient_name, category_id, base_unit)
-        VALUES ('Mozzarella', dairy_id, 'g')
+        VALUES ('Test Mozzarella', dairy_id, 'g')
         RETURNING ingredient_id, created_at INTO cheese_id, created;
     IF cheese_id IS NULL OR created IS DISTINCT FROM CURRENT_TIMESTAMP THEN
         RAISE EXCEPTION 'Missing ingredient defaults';
@@ -36,13 +36,13 @@ BEGIN
     END LOOP;
 
     BEGIN
-        INSERT INTO public.categories (category_name) VALUES ('dairy');
+        INSERT INTO public.categories (category_name) VALUES ('test dairy');
         RAISE EXCEPTION 'Accepted duplicate category';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
     BEGIN
         INSERT INTO public.ingredients (ingredient_name, category_id, base_unit)
-            VALUES ('MOZZARELLA', dairy_id, 'g');
+            VALUES ('TEST MOZZARELLA', dairy_id, 'g');
         RAISE EXCEPTION 'Accepted duplicate ingredient';
     EXCEPTION WHEN unique_violation THEN NULL;
     END;
