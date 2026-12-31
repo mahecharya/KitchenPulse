@@ -31,6 +31,7 @@ scripts/demo up -d grafana prometheus
 wait_for curl -fsS http://127.0.0.1:8081/overview
 python3 scripts/jobs.py start
 python3 data-generator/demo.py
+scripts/console.sh
 wait_for python3 tests/stream.py
 python3 tests/stream.py
 echo 'Dashboard http://127.0.0.1:3000/d/pulse'

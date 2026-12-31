@@ -2,12 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/ch --multiquery < database/analytics/views.sql
+scripts/pg < management/levels.sql
 scripts/pg -Atc "SELECT json_build_object('ingredient_id',ingredient_id,'name',ingredient_name,
-    'unit',base_unit,'minimum',CASE ingredient_name WHEN 'Mozzarella Cheese' THEN 400
-    WHEN 'Pizza Dough' THEN 1000 WHEN 'Fresh Basil' THEN 20 ELSE
-      CASE WHEN ingredient_id IN (SELECT ingredient_id FROM recipes) OR ingredient_name IN ('Pizza Flour','Water')
-      THEN 100 ELSE 0 END END)
-    FROM ingredients" | scripts/ch -q 'INSERT INTO kitchen.catalog FORMAT JSONEachRow'
+    'unit',base_unit,'minimum',minimum)
+    FROM ingredients JOIN reorder_levels USING(ingredient_id)" | scripts/ch -q 'INSERT INTO kitchen.catalog FORMAT JSONEachRow'
 reader=$(sed -n 's/^CH_READER_PASSWORD=//p' .stream.env)
 writer=$(sed -n 's/^CH_WRITER_PASSWORD=//p' .stream.env)
 scripts/ch --multiquery <<SQL

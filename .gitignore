@@ -21,3 +21,6 @@ target/
 *.log
 .stream.env
 .resume/
+
+node_modules/
+management/web/dist/

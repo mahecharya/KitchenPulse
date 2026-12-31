@@ -10,6 +10,14 @@
 
 In the recording, only 65 g of mozzarella remain. A 1,200 g delivery arrives and a pizza uses 100 g. The balance reaches **1,165 g**, the reorder alert clears, and the dashboard shows **18 sale lines**. All data is synthetic.
 
+## Restaurant console
+
+Start the stack with `./scripts/start.sh` and open [KitchenPulse](http://127.0.0.1:8080). React and Express run in one local Docker service. The kitchen writes to the demo PostgreSQL database. Java continues to run stream processing.
+
+![KitchenPulse restaurant console with sales, orders and ingredient alerts](docs/media/console.png)
+
+Choose **New order**, select a dish and quantity, then **Place order**. The order records a fulfilled sale. For shortages, open **Purchases**, place a purchase and choose **Receive** on the relevant line. Use [the console guide](docs/console.md) for the remaining operations and backend walkthrough.
+
 ## Watch a sale on your machine
 
 With the stack running, open [Grafana](http://127.0.0.1:3000/d/pulse) and run this command in the project folder.
@@ -24,7 +32,9 @@ Within one or two ten-second refreshes, look for one more sale line and scroll d
 
 ```mermaid
 flowchart LR
-    Python --> PG[PostgreSQL 16]
+    React --> Express[Node.js and Express]
+    Express --> PG[PostgreSQL 16]
+    Python --> PG
     PG -->|pgoutput| CDC[Flink Capture]
     CDC --> Kafka
     Kafka --> DS[Flink Analytics]
@@ -51,6 +61,7 @@ This builds both jobs, configures a dedicated CDC login and publication, creates
 
 | Service | Local address | What to inspect |
 |---|---|---|
+| React and Express | [Restaurant console](http://127.0.0.1:8080) | Post orders, receive supplies and manage stock |
 | Grafana | [KitchenPulse](http://127.0.0.1:3000/d/pulse) | Current balances, reorder alerts, sales, waste and forecast |
 | Flink | [Jobs](http://127.0.0.1:8081) | Two running jobs and checkpoint history |
 | Prometheus | [Alerts](http://127.0.0.1:9090/alerts) | Low stock and job health |
@@ -81,6 +92,7 @@ GitHub Actions runs the Java tests, database suite, Compose validation and Pytho
 
 - `mvn verify` builds both jobs and tests the movement decoder.
 
+- `tests/run_console_tests.sh` builds the Node.js image and runs the Express workflow tests against a disposable database.
 - `tests/run_database_tests.sh` runs the transactional suite, including simultaneous sales, in a disposable database.
 - `tests/replay.sh` intentionally duplicates one retained demo Kafka message, then checks every movement and balance. Run while the generator is idle.
 - `python3 tests/stream.py` compares PostgreSQL and ClickHouse, verifies the forecast, active slot, checkpoints, Prometheus job count and every dashboard query. Run Python without optimization so assertions are enabled.
@@ -92,6 +104,6 @@ GitHub Actions runs the Java tests, database suite, Compose validation and Pytho
 
 This is a single-node learning deployment. Kafka has one partition and replica. Inventory writes serialize within PostgreSQL. ClickHouse receives synchronous inserts per movement, and dashboard queries deduplicate by movement ID. Large workloads would require batching, retention planning, authenticated endpoints, backups and failover tests. A dashboard may briefly show part of a multi-ingredient transaction during catch-up.
 
-The forecast is a seven-day sales-consumption baseline. It excludes preparation inputs and cannot estimate missed sales during stockouts. Thresholds are sample business rules in [scripts/analytics](scripts/analytics). Zero disables alerts. Run that script after catalog changes. Alerts stay local in Prometheus and Grafana. No external notifications are configured.
+The forecast is a seven-day sales-consumption baseline. It excludes preparation inputs and cannot estimate missed sales during stockouts. Thresholds are sample business rules in [management/levels.sql](management/levels.sql). Zero disables alerts. Run `scripts/analytics` after threshold or catalog changes. Alerts stay local in Prometheus and Grafana. No external notifications are configured.
 
 See [inventory workflow](docs/inventory.md) for the transactional model, example SQL and supported operations.

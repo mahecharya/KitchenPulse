@@ -19,6 +19,7 @@ jobs:
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress verify
       - run: ./tests/run_database_tests.sh
+      - run: ./tests/run_console_tests.sh
       - run: ./scripts/demo --profile schedule config -q
       - run: python3 -m compileall -q airflow/dags data-generator monitoring scripts tests
       - name: Package the job and its connectors

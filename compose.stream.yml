@@ -19,6 +19,17 @@ x-flink: &flink
     - state:/state
 
 services:
+  console:
+    build: ./management
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: kitchenpulse
+      PGUSER: pulse_console
+      PGPASSWORD: ${CONSOLE_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
   kafka:
     image: apache/kafka:3.9.0
     environment:
