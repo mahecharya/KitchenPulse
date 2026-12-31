@@ -9,11 +9,52 @@ import { recordWaste } from './recordWaste.js'
 import { countStock } from './countStock.js'
 
 const handlers = new Map([
+  [
+    'ingredient',
+    async ({ run, create }, c) => {
+      amount(c.minimum, 3, true)
+      if (c.id) {
+        await run('UPDATE ingredients SET threshold=$1 WHERE ingredient_id=$2', c.minimum, id(c.id))
+        return id(c.id)
+      }
+      requireValue(
+        typeof c.name === 'string' && c.name.trim() && ['g', 'ml', 'piece'].includes(c.unit),
+        'Check ingredient details.',
+      )
+      return create(
+        'INSERT INTO ingredients(ingredient_name,category_id,base_unit,threshold) VALUES($1,$2,$3,$4) RETURNING ingredient_id id',
+        c.name.trim(),
+        id(c.category),
+        c.unit,
+        c.minimum,
+      )
+    },
+  ],
   ['supplier', saveSupplier],
   ['purchase', placePurchase],
   ['receipt', receiveDelivery],
   ['recipe', saveRecipe],
   ['order', placeOrder],
+  [
+    'ticket',
+    async ({ run }, command) => {
+      const next = command.next
+      requireValue(
+        ['Confirmed', 'Preparing', 'Ready', 'Served', 'Completed', 'Cancelled'].includes(next),
+        'Invalid status.',
+      )
+      await run('SELECT lock_inventory()')
+      requireValue(next, 'Invalid ticket state.')
+      const result = await run(
+        'UPDATE kitchen_tickets SET status=$1, updated_at=now() WHERE order_id=$2 AND status=$3',
+        next,
+        id(command.id),
+        command.status,
+      )
+      requireValue(result.rowCount, 'Ticket already changed. Refresh and check its status.')
+      return command.id
+    },
+  ],
   ['batch', completeBatch],
   ['waste', recordWaste],
   ['count', countStock],

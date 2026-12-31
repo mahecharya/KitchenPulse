@@ -58,6 +58,11 @@ await post(
 )
 assert.equal((await state()).orders.length, 0)
 await post('order', { lines: [{ id: dish, qty: 2, cost: 200 }] })
+const ticket = (await state()).tickets[0]
+assert.equal((await state()).stock.find((i) => i.id === dough).reserved, 200)
+await post('waste', { id: dough, qty: 400, reason: 'spoiled' }, 409)
+await post('ticket', { id: ticket.id, status: 'New', next: 'Preparing' })
+await post('ticket', { id: ticket.id, status: 'Preparing', next: 'Cancelled' }, 409)
 await post('recipe', { id: dish, price: 250, active: true, lines: [{ id: dough, qty: 125 }] })
 await post('waste', { id: dough, qty: 30, reason: 'spoiled', notes: 'demo' })
 await post('count', { id: dough, qty: 265, expected: 300, name: 'Test' }, 400)
@@ -71,3 +76,21 @@ assert.equal(d.suppliers[0].name, 'Updated supplier')
 assert.equal(d.waste[0].reason, 'spoiled')
 assert.equal(d.receipts.length, 1)
 console.log('Console workflows, rollback, duplicate delivery and stale count checks passed.')
+// Both cashiers see enough stock, but only one can reserve 250 of the 265 grams.
+const race = await Promise.all(
+  [1, 2].map(() =>
+    fetch(url + 'api/order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-KitchenPulse': 'console' },
+      body: JSON.stringify({ ref: crypto.randomUUID(), lines: [{ id: dish, qty: 2, cost: 250 }] }),
+    }),
+  ),
+)
+assert.deepEqual(race.map((r) => r.status).sort(), [201, 409])
+const winner = await race.find((r) => r.ok).json()
+const balance = async () => (await state()).stock.find((i) => i.id === dough)
+assert.equal((await balance()).available, 15)
+await post('ticket', { id: winner.id, status: 'New', next: 'Cancelled' })
+assert.equal((await balance()).available, 265)
+assert.equal((await balance()).reserved, 0)
+console.log('Concurrent reservations and cancellation passed.')

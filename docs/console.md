@@ -4,12 +4,12 @@ Run `./scripts/start.sh` from the repository root. Open [KitchenPulse](http://12
 
 ## Follow one dish
 
-1. In **Menu & recipes**, check the Margherita ingredients. One portion uses 250 g dough, 60 g sauce, 100 g mozzarella and 5 g basil.
+1. In **Recipes**, check the Margherita ingredients. One portion uses 250 g dough, 60 g sauce, 100 g mozzarella and 5 g basil.
 2. Look up the four quantities in **Inventory**. For a shortage, add a supplier or pick the demo supplier. Under **Purchases**, enter the ordered amount in the displayed unit and the total price for that line in NPR. Choose **Receive** when stock arrives. Partial deliveries leave the remainder open.
-3. Under **Orders**, choose **New order**, select Margherita and place one order. The browser sends the displayed price for validation. PostgreSQL records the current menu price. A rejected line rolls back the entire order. Unlike the Python simulator, the console leaves restocking to you.
-4. Open **Reports** and find the four negative movements. Check the latest movements panel in Grafana. Run `python3 tests/stream.py` after the stream catches up.
+3. Under **Live orders**, choose **New order**, select Margherita and place one order. The browser sends the displayed price for validation. PostgreSQL records the current menu price. A rejected line rolls back the entire order. Unlike the Python simulator, the console leaves restocking to you.
+4. In **Inventory**, check that reserved dough increased by 250 g and available dough decreased by 250 g. Try cancelling once in **Live orders** to release the reservation. Place a second order. In **Kitchen display** choose **Start prep**, then **Mark ready**. Finish with **Mark served** and **Complete** in **Live orders**. Open **Movements** and find the four negative movements. Check the latest movements panel in Grafana. Run `python3 tests/stream.py` after the stream catches up.
 5. Use **Food preparation** to record actual input quantities and measured output in one transaction. Yield shortfalls are already reflected in the output. Log waste only for items still on hand.
-6. **Waste log** records a discarded quantity with a reason, optional notes and the posting time. **Stock counts** records the operator and physical quantity. If another sale changed the expected balance, reopen the form and count again.
+6. **Food waste** records a discarded quantity with a reason, optional notes and the posting time. **Stock counts** records the operator and physical quantity. If another sale changed the expected balance, reopen the form and count again.
 
 ## Code tour
 
@@ -21,6 +21,16 @@ See the [folder guide](project-structure.md) to trace an order from the browser 
 - [Dockerfile](../backend/Dockerfile) builds React with Vite and runs Express as a non-root user. [Setup](../database/console/setup.sql) grants the demo console role access to the required tables. The generated password stays in the ignored local environment file.
 - After editing the app, run `scripts/console.sh` against the running demo to rebuild just the console. Run `tests/run_console_tests.sh` for isolated transaction tests. Use `scripts/stop.sh` to stop the demo with Flink savepoints.
 
-## Scope
+## Reading the numbers
 
-This is a loopback-only, single-restaurant demo with synthetic data and no staff authentication. Use the 33 existing ingredients. Menu prices, recipes and supplier details can be edited. Posted transactions remain in the ledger. The order total records the sale value in NPR. There is no payment gateway, customer profile, refund or open ticket workflow. The overview uses Kathmandu business days. Reports show all-time sales and waste, and the latest 250 movements. The single snapshot endpoint suits this small data set. Add pagination, access controls and audit identities before considering a shared deployment.
+- PostgreSQL serializes stock changes with the existing inventory lock. Each POS line snapshots the recipe in [allocations](../database/console/tickets.sql). Editing a recipe affects future tickets. New and Confirmed tickets hold stock. Available equals on hand minus held. A count or waste entry cannot consume stock reserved for another ticket.
+- Cancellation is available until preparation starts. Starting prep releases the hold and records actual consumption in one transaction. Later stages never deduct twice. The simulator still creates already fulfilled orders. Flink CDC captures committed ledger movements. Grafana therefore shows physical stock while the console can warn earlier about availability.
+- Sales include completed tickets and simulator sales grouped by Kathmandu order date. The order count includes incoming tickets. The sample assumes tax-inclusive NPR prices and no service fee. Paid extras are separate recipe-backed lines. Preparation choices apply to all portions on a line.
+- Ingredient costs use total received purchase value divided by received quantity. Recipes, waste and historical consumption use today's average. Missing costs are flagged. A kitchen batch does not calculate a new weighted cost for its output. Use g, ml and pieces for stock. The recipe form converts kg and L to base units.
+- The console computes short-range reports from its PostgreSQL snapshot. Grafana reads ClickHouse. After adding ingredients or changing warning levels, run `scripts/analytics` to refresh the ClickHouse catalog. Table count and delay settings are per browser.
+
+## Demo data and deployment limits
+
+[Menu setup](../database/console/menu.sql) extends the original four dishes with 14 sample items and posts opening deliveries once under KP-MENU-01. Selected dish names, prices and ingredient descriptions reference [Sicily by T’s menu](https://www.sicily.com.np/menus). Portions, preparation, suppliers and costs are illustrative. The Unsplash images in `frontend/public/food` are examples. Each filename stem is the photo ID at `https://images.unsplash.com/photo-{id}`. Replace them with restaurant photos before deployment.
+
+Keep this local single-restaurant demo on loopback. It has no staff authentication, payment processing, refunds or post-preparation voids. Completing a ticket records the sale value without verifying payment. Before sharing access, implement roles, audit identities, payment reconciliation, backups and paginated queries. Use synthetic guest names.

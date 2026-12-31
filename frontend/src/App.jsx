@@ -84,9 +84,13 @@ export default function App() {
         <nav>
           {Object.entries(navigation).map(([slug, { title, icon: Icon }]) => (
             <React.Fragment key={title}>
-              {['overview', 'inventory', 'alerts'].includes(slug) && (
+              {['overview', 'menu', 'history'].includes(slug) && (
                 <h4>
-                  {slug === 'overview' ? 'Restaurant' : slug === 'inventory' ? 'Operations' : 'Insights'}
+                  {slug === 'overview'
+                    ? 'Restaurant'
+                    : slug === 'menu'
+                      ? 'Management'
+                      : 'Stock & history'}
                 </h4>
               )}
               <a
@@ -133,16 +137,22 @@ export default function App() {
         <article>
           <div className="row heading">
             <h1>{title}</h1>
-            <button className="primary" disabled={!restaurant || offline} onClick={() => edit(action)}>
-              <Plus />
-              {actions[action]}
-            </button>
+            {action && (
+              <button
+                className="primary"
+                disabled={!restaurant || offline}
+                onClick={() => (action === 'order' ? go('pos') : edit(action))}
+              >
+                <Plus />
+                {actions[action]}
+              </button>
+            )}
           </div>
           {offline && (
             <div role="alert">Connection lost. Showing the last available data. Retrying…</div>
           )}
           {restaurant ? (
-            <Page key={page} {...{ restaurant, edit, go, page, period, setPeriod }} />
+            <Page key={page} {...{ restaurant, edit, go, page, period, setPeriod, refresh, offline }} />
           ) : (
             <p>Loading kitchen data…</p>
           )}

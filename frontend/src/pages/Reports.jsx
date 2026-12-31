@@ -9,17 +9,23 @@ export default function Reports({ restaurant, edit }) {
   options = tabs(['Latest 250 movements', 'Sales by dish', 'Waste by ingredient'])
   if (tab === 0) {
     columns = ['Movement', 'Time', 'Ingredient', 'Source', 'Change']
-    rows = restaurant.movements.map((m) => [
-      '#' + m.id,
-      time(m.at_time),
-      ingredientById(m.ingredient).name,
-      m.kind,
-      (m.qty > 0 ? '+' : '') + units(ingredientById(m.ingredient), m.qty),
-    ])
+    rows = restaurant.movements
+      .slice(0, 250)
+      .map((m) => [
+        '#' + m.id,
+        time(m.at_time),
+        ingredientById(m.ingredient).name,
+        m.kind,
+        (m.qty > 0 ? '+' : '') + units(ingredientById(m.ingredient), m.qty),
+      ])
   } else if (tab === 1) {
     columns = ['Dish', 'Portions sold', 'All-time sales']
     rows = restaurant.menu.map((m) => {
-      const ls = restaurant.lines.filter((line) => line.dish === m.id)
+      const ls = restaurant.lines.filter(
+        (line) =>
+          line.dish === m.id &&
+          !restaurant.tickets.some((t) => t.id === line.sale && t.status !== 'Completed'),
+      )
       return [m.name, sum(ls, (line) => line.qty), money(sum(ls, (line) => line.price * line.qty))]
     })
   } else {

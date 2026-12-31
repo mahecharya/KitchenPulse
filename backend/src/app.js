@@ -9,7 +9,7 @@ app.use((req, res, next) => {
   if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(req.hostname)) return res.sendStatus(403)
   res.set(
     'Content-Security-Policy',
-    "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
   )
   next()
 })

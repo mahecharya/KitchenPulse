@@ -52,12 +52,12 @@ The root `src/` belongs to Maven. Each JavaScript application has its own `src/`
 
 ## Follow one order
 
-1. [navigation.js](../frontend/src/navigation.js) maps `#orders` to [Orders.jsx](../frontend/src/pages/Orders.jsx). [App.jsx](../frontend/src/App.jsx) opens the shared form when you click **New order**.
-2. [Editor.jsx](../frontend/src/forms/Editor.jsx) keeps the transaction reference and form state. [LineItems.jsx](../frontend/src/forms/LineItems.jsx) captures each dish and quantity.
+1. [navigation.js](../frontend/src/navigation.js) maps the cashier, live orders and kitchen views to [Service.jsx](../frontend/src/pages/Service.jsx).
+2. The POS keeps the cart, price quotes, table and transaction reference in React state until submission.
 3. [restaurant.js](../frontend/src/api/restaurant.js) sends the command to `POST /api/order`.
 4. [restaurantRoutes.js](../backend/src/routes/restaurantRoutes.js) matches `/:action` under `/api`. [restaurantController.js](../backend/src/controllers/restaurantController.js) opens one database transaction for the request.
 5. [transactions.js](../backend/src/services/transactions.js) selects [placeOrder.js](../backend/src/services/placeOrder.js). The service checks prices and inserts the order and its lines.
-6. [08_inventory_ledger.sql](../database/init/08_inventory_ledger.sql) posts ingredient deductions. If any deduction fails, [database.js](../backend/src/config/database.js) rolls the transaction back.
+6. [tickets.sql](../database/console/tickets.sql) snapshots ingredient quantities in allocations. A second request to `POST /api/ticket` changes the status. Entering Preparing posts the deductions through the [ledger](../database/init/08_inventory_ledger.sql). Any failure rolls back the entire transition.
 7. [useRestaurant.js](../frontend/src/hooks/useRestaurant.js) refreshes the console from `GET /api/restaurant`. Its data comes from [restaurantQueries.js](../backend/src/repositories/restaurantQueries.js). Separately, Flink captures committed ledger changes for analytics. Continue with [the streaming walkthrough](learn.md).
 
 ## Choose a file by task

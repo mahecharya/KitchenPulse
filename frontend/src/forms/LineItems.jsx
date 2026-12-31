@@ -20,6 +20,8 @@ export default function LineItems({ type, restaurant, command, patch, update, se
       </b>
       {command.lines.map((line, i) => {
         const obj = ordering ? byId(restaurant.menu, line.id) : ingredientById(line.id)
+        const scale = line.large ? 1000 : 1
+        const step = ordering || obj?.unit === 'piece' ? 1 : 0.001 / scale
         return (
           <div key={i} className="line">
             <label>
@@ -27,21 +29,42 @@ export default function LineItems({ type, restaurant, command, patch, update, se
               {select(
                 ordering ? restaurant.menu.filter((m) => m.active) : restaurant.stock,
                 line.id,
-                (id) => update(i, ordering ? { id, cost: byId(restaurant.menu, id)?.price } : { id }),
+                (id) =>
+                  update(
+                    i,
+                    ordering ? { id, cost: byId(restaurant.menu, id)?.price } : { id, large: false },
+                  ),
                 ordering ? 'dish' : 'item',
               )}
             </label>
             <label>
-              {ordering ? 'Portions' : 'Qty ' + (obj?.unit || '')}
+              {ordering
+                ? 'Portions'
+                : type === 'recipe' && obj?.unit !== 'piece'
+                  ? 'Quantity'
+                  : 'Qty ' + (obj?.unit || '')}
               <input
                 type="number"
                 required
-                step={ordering || obj?.unit === 'piece' ? 1 : 0.001}
-                min={ordering || obj?.unit === 'piece' ? 1 : 0.001}
-                value={line.qty}
-                onChange={(e) => update(i, { qty: e.target.value })}
+                step={step}
+                min={step}
+                value={line.qty === '' ? '' : Number((line.qty / scale).toFixed(6))}
+                onChange={(e) =>
+                  update(i, {
+                    qty: e.target.value === '' ? '' : Number((e.target.value * scale).toFixed(3)),
+                  })
+                }
               />
             </label>
+            {type === 'recipe' && ['g', 'ml'].includes(obj?.unit) && (
+              <label>
+                Unit
+                <select value={scale} onChange={(e) => update(i, { large: e.target.value === '1000' })}>
+                  <option value="1">{obj.unit}</option>
+                  <option value="1000">{obj.unit === 'g' ? 'kg' : 'L'}</option>
+                </select>
+              </label>
+            )}
             {purchase && (
               <label>
                 Cost (Rs.)

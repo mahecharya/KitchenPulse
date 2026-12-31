@@ -5,6 +5,19 @@ export async function placeOrder({ run, create }, command) {
     'INSERT INTO orders(order_ref) VALUES($1) RETURNING order_id id',
     command.ref,
   )
+  await run('SELECT lock_inventory()')
+  const { service = 'Takeaway', label = 'Walk-in', notes = '' } = command
+  requireValue(
+    typeof label === 'string' && label.trim() && typeof notes === 'string',
+    'Enter a table or pickup name.',
+  )
+  await run(
+    'INSERT INTO kitchen_tickets(order_id,service,label,notes) VALUES($1,$2,$3,$4)',
+    sale,
+    service,
+    label.trim(),
+    notes,
+  )
   for (const line of lines(command)) {
     amount(line.qty, 0)
     requireValue(line.qty <= 1000, 'Maximum 1000 portions per dish.')

@@ -14,6 +14,10 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
     id: item.id || '',
     name: type === 'count' ? '' : item.name || '',
     phone: item.phone || '',
+    section: item.section || 'Classic pizzas',
+    photo: item.photo || '',
+    description: item.description || '',
+    choices: item.choices || '',
     price: item.price || '',
     active: item.active ?? true,
     qty: item.remaining ?? '',
@@ -148,6 +152,27 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
                   Price (NPR)
                   <input required type="number" min=".01" step=".01" {...field('price')} />
                 </label>
+                <label>
+                  Category
+                  <input required list="categories" {...field('section')} />
+                  <datalist id="categories">
+                    {[...new Set(restaurant.menu.map((m) => m.section))].map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </datalist>
+                </label>
+                <label>
+                  Description
+                  <input {...field('description')} />
+                </label>
+                <label>
+                  Photo URL
+                  <input type="url" {...field('photo')} />
+                </label>
+                <label>
+                  Preparation options (comma separated)
+                  <input {...field('choices')} />
+                </label>
                 {item.id && (
                   <label className="inline">
                     <input
@@ -208,7 +233,16 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
                 <label>
                   Reason
                   <select {...field('reason')}>
-                    {['expired', 'spoiled', 'spillage', 'prep_loss', 'other'].map((r) => (
+                    {[
+                      'expired',
+                      'spoiled',
+                      'spillage',
+                      'prep_loss',
+                      'over_preparation',
+                      'mistake',
+                      'burnt',
+                      'other',
+                    ].map((r) => (
                       <option key={r} value={r}>
                         {r.replace('_', ' ')}
                       </option>

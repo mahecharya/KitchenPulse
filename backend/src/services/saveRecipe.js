@@ -15,11 +15,21 @@ export async function saveRecipe({ run, create, stock }, command) {
     await run('DELETE FROM recipes WHERE menu_item_id=$1', dish)
   } else {
     dish = await create(
-      'INSERT INTO menu_items(item_name,price_npr) VALUES($1,$2) RETURNING menu_item_id id',
+      'INSERT INTO menu_items(item_name,price_npr,active) VALUES($1,$2,$3) RETURNING menu_item_id id',
       name(command.name),
       command.price,
+      command.active ?? true,
     )
   }
+  if (command.section)
+    await run(
+      'UPDATE menu_items SET section=$1,description=$2,photo=$3,choices=$4 WHERE menu_item_id=$5',
+      name(command.section),
+      command.description || '',
+      command.photo || '',
+      command.choices || '',
+      dish,
+    )
   for (const line of lines(command)) {
     await stock(line.id, line.qty)
     await run(

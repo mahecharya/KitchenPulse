@@ -3,7 +3,8 @@ FROM node:24-alpine AS ui
 WORKDIR /frontend
 COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
-COPY frontend/index.html ./
+COPY frontend/index.html frontend/vite.config.js ./
+COPY frontend/public ./public
 COPY frontend/src ./src
 RUN npm run build
 

@@ -25,9 +25,9 @@ Start with the [folder guide and order walkthrough](docs/project-structure.md).
 
 Start the stack with `./scripts/start.sh` and open [KitchenPulse](http://127.0.0.1:8080). React and Express run in one local Docker service. The kitchen writes to the demo PostgreSQL database. Java continues to run stream processing.
 
-![KitchenPulse restaurant console with sales, orders and ingredient alerts](docs/media/console.png)
+![KitchenPulse cashier view with menu and cart](docs/media/point-of-sale.png)
 
-Choose **New order**, select a dish and quantity, then **Place order**. The order records a fulfilled sale. For shortages, open **Purchases**, place a purchase and choose **Receive** on the relevant line. Use [the console guide](docs/console.md) for the remaining operations and backend walkthrough.
+Choose [Point of sale](http://127.0.0.1:8080/#pos), select a dish and table, then **Place order**. This reserves ingredients. In [Kitchen display](http://127.0.0.1:8080/#kitchen), choose **Start prep** to consume them and **Mark ready** when done. Use [Live orders](http://127.0.0.1:8080/#orders) to serve and complete the ticket. For shortages, open **Purchases**, place a purchase and choose **Receive** on the relevant line. Use [the console guide](docs/console.md) for the remaining operations and backend walkthrough.
 
 ## Watch a sale on your machine
 
