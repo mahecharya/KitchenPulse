@@ -10,6 +10,10 @@
   </properties>
   <dependencies>
     <dependency>
+      <groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId>
+      <version>5.11.4</version><scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.apache.flink</groupId><artifactId>flink-streaming-java</artifactId>
       <version>${flink.version}</version><scope>provided</scope>
     </dependency>
@@ -27,6 +31,9 @@
     </dependency>
   </dependencies>
   <build><plugins>
+    <plugin>
+      <artifactId>maven-surefire-plugin</artifactId><version>3.5.2</version>
+    </plugin>
     <plugin>
       <artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
     </plugin>
