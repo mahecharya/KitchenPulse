@@ -1,0 +1,32 @@
+name: Verify KitchenPulse
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress verify
+      - run: ./tests/run_database_tests.sh
+      - run: ./scripts/demo --profile schedule config -q
+      - run: python3 -m compileall -q airflow/dags data-generator monitoring scripts tests
+      - name: Package the job and its connectors
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kitchenpulse-jobs
+          path: |
+            target/kitchenpulse-1.0.jar
+            target/dependency/*.jar
+          retention-days: 7
