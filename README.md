@@ -1,6 +1,26 @@
 # KitchenPulse
 
-A local stream processing project for one Kathmandu pizza restaurant. Follow a sale from a PostgreSQL transaction to an updated stock balance, demand forecast and reorder alert.
+[![Verify KitchenPulse](https://github.com/mahecharya/KitchenPulse/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/mahecharya/KitchenPulse/actions/workflows/verify.yml)
+
+**Real-time ingredient inventory and waste tracking for a Kathmandu pizza restaurant.** A Margherita sale creates four stock movements. Follow each one from PostgreSQL through Kafka and Flink to a live Grafana dashboard.
+
+[Download the short demo](https://raw.githubusercontent.com/mahecharya/KitchenPulse/main/docs/media/demo.mp4) · [Dashboard screenshot](docs/media/dashboard.png) · [Flink jobs](docs/media/flink.png) · [Step-by-step walkthrough](docs/learn.md)
+
+![A delivery clears the mozzarella alert as the eighteenth sale reaches Grafana](docs/media/demo.gif)
+
+In the recording, only 65 g of mozzarella remain. A 1,200 g delivery arrives and a pizza uses 100 g. The balance reaches **1,165 g**, the reorder alert clears, and the dashboard shows **18 sale lines**. All data is synthetic.
+
+## Watch a sale on your machine
+
+With the stack running, open [Grafana](http://127.0.0.1:3000/d/pulse) and run this command in the project folder.
+
+```bash
+python3 data-generator/demo.py --sales 1
+```
+
+Within one or two ten-second refreshes, look for one more sale line and scroll down to **Latest movements**. Look for deductions of 250 g dough, 60 g sauce, 100 g mozzarella and 5 g basil. If an ingredient is short, the simulator posts a delivery first. The local links work on the computer running Docker. GitHub hosts the code and recording.
+
+## System architecture
 
 ```mermaid
 flowchart LR
@@ -18,9 +38,12 @@ flowchart LR
 
 ## Run the isolated demo
 
-Use Docker Compose v2 with about 8 GB assigned to Docker, Java 17, Maven, Python 3.10+, Bash, curl, unzip and OpenSSL. First start downloads dependencies and a signed Grafana plugin. Run from the project root.
+Use Docker Compose v2 with about 8 GB assigned to Docker, Java 17, Maven, Python 3.10+, Bash, curl, unzip and OpenSSL. First start downloads dependencies and a signed Grafana plugin. If you already have the repository, run only the last command from the project root.
 
 ```bash
+# On a new machine, clone once and enter the project folder
+git clone https://github.com/mahecharya/KitchenPulse.git
+cd KitchenPulse
 ./scripts/start.sh
 ```
 
@@ -53,6 +76,10 @@ scripts/demo --profile schedule up -d airflow
 ```
 
 ## Verification and recovery
+
+GitHub Actions runs the Java tests, database suite, Compose validation and Python compilation on pull requests and pushes to main. Successful main builds publish the Flink JAR and connectors as a seven-day workflow artifact. Local services are started explicitly.
+
+- `mvn verify` builds both jobs and tests the movement decoder.
 
 - `tests/run_database_tests.sh` runs the transactional suite, including simultaneous sales, in a disposable database.
 - `tests/replay.sh` intentionally duplicates one retained demo Kafka message, then checks every movement and balance. Run while the generator is idle.
