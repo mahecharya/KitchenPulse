@@ -29,6 +29,9 @@ services:
       PGDATABASE: kitchenpulse
       PGUSER: pulse_console
       PGPASSWORD: ${CONSOLE_PASSWORD:-}
+      STAFF_MANAGER: ${STAFF_MANAGER:-}
+      STAFF_POS: ${STAFF_POS:-}
+      STAFF_KITCHEN: ${STAFF_KITCHEN:-}
     depends_on:
       postgres:
         condition: service_healthy

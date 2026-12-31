@@ -46,6 +46,11 @@ export default function MenuRecipes({ restaurant, edit, page }) {
             <small>
               {m.section} · {m.description}
             </small>
+            {m.preferred_supplier && (
+              <small>
+                Preferred supplier · {byId(restaurant.suppliers, m.preferred_supplier)?.name}
+              </small>
+            )}
             {page === 'recipes' && (
               <div className="ingredients">
                 {restaurant.recipes

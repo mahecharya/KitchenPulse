@@ -321,7 +321,7 @@ export function POS({ restaurant: r, refresh, offline }) {
     </div>
   )
 }
-export function Board({ restaurant: r, page, refresh, edit }) {
+export function Board({ restaurant: r, page, refresh, edit, role }) {
   const kitchen = page === 'kitchen'
   const [filter, set] = useState('Active'),
     [error, msg] = useState(''),
@@ -405,7 +405,13 @@ export function Board({ restaurant: r, page, refresh, edit }) {
                     60000,
                 ),
               )
-            const target = kitchen && t.status === 'New' ? 'Preparing' : next[t.status]
+            const target =
+              (role === 'kitchen' && t.status === 'Ready') ||
+              (role === 'pos' && ['Confirmed', 'Preparing'].includes(t.status))
+                ? null
+                : kitchen && t.status === 'New'
+                  ? 'Preparing'
+                  : next[t.status]
             return (
               <section key={t.id} className="panel ticket">
                 <div className="row">
@@ -434,7 +440,7 @@ export function Board({ restaurant: r, page, refresh, edit }) {
                   </button>
                 )}
                 <div className="row mt-4">
-                  {['New', 'Confirmed'].includes(t.status) && (
+                  {role !== 'kitchen' && ['New', 'Confirmed'].includes(t.status) && (
                     <button disabled={busy} onClick={() => move(t, 'Cancelled')}>
                       Cancel
                     </button>

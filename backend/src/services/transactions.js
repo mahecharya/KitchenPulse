@@ -1,5 +1,5 @@
 import { id, amount, requireValue } from './validation.js'
-import { saveSupplier } from './saveSupplier.js'
+import { saveSupplier, resolveSupplier } from './saveSupplier.js'
 import { placePurchase } from './placePurchase.js'
 import { receiveDelivery } from './receiveDelivery.js'
 import { saveRecipe } from './saveRecipe.js'
@@ -13,8 +13,16 @@ const handlers = new Map([
     'ingredient',
     async ({ run, create }, c) => {
       amount(c.minimum, 3, true)
+      const supplier = await resolveSupplier({ run, create }, c)
       if (c.id) {
-        await run('UPDATE ingredients SET threshold=$1 WHERE ingredient_id=$2', c.minimum, id(c.id))
+        const result = await run(
+          'UPDATE ingredients SET threshold=$1,preferred_supplier=CASE WHEN $3 THEN $4 ELSE preferred_supplier END WHERE ingredient_id=$2',
+          c.minimum,
+          id(c.id),
+          Object.hasOwn(c, 'preferred_supplier'),
+          supplier,
+        )
+        requireValue(result.rowCount, 'Ingredient not found.')
         return id(c.id)
       }
       requireValue(
@@ -22,11 +30,12 @@ const handlers = new Map([
         'Check ingredient details.',
       )
       return create(
-        'INSERT INTO ingredients(ingredient_name,category_id,base_unit,threshold) VALUES($1,$2,$3,$4) RETURNING ingredient_id id',
+        'INSERT INTO ingredients(ingredient_name,category_id,base_unit,threshold,preferred_supplier) VALUES($1,$2,$3,$4,$5) RETURNING ingredient_id id',
         c.name.trim(),
         id(c.category),
         c.unit,
         c.minimum,
+        supplier,
       )
     },
   ],

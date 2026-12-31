@@ -12,12 +12,14 @@ CREATE TABLE IF NOT EXISTS allocations (
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS section text NOT NULL DEFAULT 'Classic pizzas',
  ADD COLUMN IF NOT EXISTS photo text DEFAULT '', ADD COLUMN IF NOT EXISTS description text DEFAULT '',
  ADD COLUMN IF NOT EXISTS choices text DEFAULT '';
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS preferred_supplier integer REFERENCES suppliers(supplier_id);
+ALTER TABLE ingredients ADD COLUMN IF NOT EXISTS preferred_supplier integer REFERENCES suppliers(supplier_id);
 ALTER TABLE ingredients ADD COLUMN IF NOT EXISTS threshold stock_qty;
 ALTER TABLE waste_logs DROP CONSTRAINT IF EXISTS waste_logs_reason_check;
 ALTER TABLE waste_logs ADD CHECK(reason IN ('expired','spoiled','spillage','prep_loss','other','over_preparation','mistake','burnt'));
 GRANT SELECT,INSERT,UPDATE ON kitchen_tickets TO pulse_console;
 GRANT SELECT,INSERT ON allocations TO pulse_console;
-GRANT INSERT,UPDATE(threshold) ON ingredients TO pulse_console;
+GRANT INSERT,UPDATE(threshold,preferred_supplier) ON ingredients TO pulse_console;
 CREATE OR REPLACE VIEW held AS
  SELECT a.ingredient_id,sum(a.qty) reserved FROM allocations a JOIN order_items USING(order_item_id)
  JOIN kitchen_tickets USING(order_id) WHERE status IN ('New','Confirmed') GROUP BY a.ingredient_id;

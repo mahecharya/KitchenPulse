@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { time, money, low, units } from '../utils/restaurant'
+import SupplierPicker from '../forms/SupplierPicker'
 import RecordTable from '../components/RecordTable'
 import { useRecords } from '../hooks/useRecords'
 import { postTransaction } from '../api/restaurant'
@@ -10,8 +11,14 @@ export default function Inventory({ restaurant, edit, page, refresh }) {
   const rows = restaurant.stock
     .filter(
       (i) =>
-        contains(i.name + ' ' + i.category + ' ' + i.suppliers) &&
-        (page === 'alerts' ? low(i) : !tab || (tab === 1 ? i.available > 0 : i.available === 0)),
+        contains(
+          [
+            i.name,
+            i.category,
+            i.suppliers,
+            restaurant.suppliers?.find((s) => s.id === i.preferred_supplier)?.name,
+          ].join(' '),
+        ) && (page === 'alerts' ? low(i) : !tab || (tab === 1 ? i.available > 0 : i.available === 0)),
     )
     .sort((a, b) => low(b) - low(a) || b.available - a.available)
     .map((i) => [
@@ -29,13 +36,18 @@ export default function Inventory({ restaurant, edit, page, refresh }) {
             Buy
           </button>
           <button className="link" onClick={() => set(i)}>
-            Level
+            Edit
           </button>
         </div>
       ),
       i.category,
       i.cost == null ? '—' : money(i.cost),
-      i.suppliers || '—',
+      <>
+        {i.preferred_supplier && (
+          <b>{restaurant.suppliers.find((s) => s.id === i.preferred_supplier)?.name} · preferred</b>
+        )}
+        <small>{i.suppliers || 'No purchases'}</small>
+      </>,
       i.updated ? time(i.updated) : '—',
     ])
   async function save(e) {
@@ -93,6 +105,11 @@ export default function Inventory({ restaurant, edit, page, refresh }) {
               </select>
             </>
           )}
+          <SupplierPicker
+            suppliers={restaurant.suppliers}
+            value={draft}
+            patch={(fields) => set({ ...draft, ...fields })}
+          />
           <label>
             Minimum ({draft.unit}) · zero disables warning
             <input

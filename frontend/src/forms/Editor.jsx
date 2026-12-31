@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { time, money, sum, byId, units } from '../utils/restaurant.js'
 import { actions, submits } from './actions.js'
 import Table from '../components/Table.jsx'
+import SupplierPicker from './SupplierPicker'
 import LineItems from './LineItems.jsx'
 import { postTransaction } from '../api/restaurant.js'
 export default function Editor({ type, item = {}, restaurant, close, done }) {
@@ -11,6 +12,9 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
   const ingredientById = (id) => byId(restaurant.stock, id)
   const [command, set] = useState(() => ({
     ref: crypto.randomUUID(),
+    preferred_supplier: purchase
+      ? item.id || ingredientById(item.ingredient)?.preferred_supplier || ''
+      : item.preferred_supplier || '',
     id: item.id || '',
     name: type === 'count' ? '' : item.name || '',
     phone: item.phone || '',
@@ -62,7 +66,7 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
         required
         min={type === 'count' ? 0 : ingredient?.unit === 'piece' ? 1 : 0.001}
         step={ingredient?.unit === 'piece' ? 1 : 0.001}
-        max={type === 'receipt' ? item.remaining : undefined}
+        max={type === 'receipt' ? item.remaining : type === 'waste' ? ingredient?.available : undefined}
         {...field(k)}
       />
     </label>
@@ -137,10 +141,13 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
                 </label>
               </>
             )}
-            {purchase && (
-              <label>
-                Supplier{select(restaurant.suppliers, command.id, (id) => patch({ id }), 'supplier')}
-              </label>
+            {(purchase || type === 'recipe') && (
+              <SupplierPicker
+                suppliers={restaurant.suppliers}
+                value={command}
+                patch={patch}
+                required={purchase}
+              />
             )}
             {type === 'recipe' && (
               <>
@@ -203,7 +210,12 @@ export default function Editor({ type, item = {}, restaurant, close, done }) {
                     }),
                   'ingredient',
                 )}
-                {ingredient && <small>On hand · {units(ingredient)}</small>}
+                {ingredient && (
+                  <small>
+                    On hand · {units(ingredient)}
+                    {type === 'waste' && ' · Available ' + units(ingredient, ingredient.available)}
+                  </small>
+                )}
               </label>
             )}
             {type === 'batch' && quantity('expected', 'Expected yield')}

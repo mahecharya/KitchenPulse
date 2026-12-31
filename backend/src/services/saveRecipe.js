@@ -1,3 +1,4 @@
+import { resolveSupplier } from './saveSupplier.js'
 import { name, id, amount, lines, requireValue } from './validation.js'
 
 export async function saveRecipe({ run, create, stock }, command) {
@@ -28,6 +29,12 @@ export async function saveRecipe({ run, create, stock }, command) {
       command.description || '',
       command.photo || '',
       command.choices || '',
+      dish,
+    )
+  if (Object.hasOwn(command, 'preferred_supplier'))
+    await run(
+      'UPDATE menu_items SET preferred_supplier=$1 WHERE menu_item_id=$2',
+      await resolveSupplier({ run, create }, command),
       dish,
     )
   for (const line of lines(command)) {

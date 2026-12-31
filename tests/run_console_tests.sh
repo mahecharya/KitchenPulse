@@ -22,6 +22,7 @@ for sql in database/console/levels.sql database/console/setup.sql database/conso
   docker exec -i "$pg" psql -Xq -U kitchen_admin -d kitchenpulse -v ON_ERROR_STOP=1 -v secret="$password" < "$sql"
 done
 app=$(docker run -d --rm --network "container:$pg" -e PGHOST=127.0.0.1 -e PGDATABASE=kitchenpulse \
+  -e STAFF_MANAGER="$(openssl rand -hex 16)" -e STAFF_POS="$(openssl rand -hex 16)" -e STAFF_KITCHEN="$(openssl rand -hex 16)" \
   -e PGUSER=pulse_console -e PGPASSWORD="$password" "$image")
 docker exec -i "$app" node --input-type=module < tests/console.mjs
 # Re-running console setup must preserve recipes and avoid duplicate deliveries.
@@ -30,8 +31,10 @@ for pass in 1 2; do
 done
 docker exec -i "$app" node --input-type=module <<'JS'
 import assert from 'node:assert/strict'
-const state = await (await fetch('http://127.0.0.1:8080/api/restaurant')).json()
-assert.equal(state.stock.length, 51)
+const login=await fetch('http://127.0.0.1:8080/api/login',{method:'POST',headers:{'Content-Type':'application/json','X-KitchenPulse':'console'},body:JSON.stringify({role:'manager',password:process.env.STAFF_MANAGER})})
+const headers={'X-Station':(await login.json()).id,cookie:login.headers.get('set-cookie').split(';')[0]}
+const state = await (await fetch('http://127.0.0.1:8080/api/restaurant',{headers})).json()
+assert.equal(state.stock.length, 52) // Includes one custom ingredient.
 assert.equal(state.menu.length, 19) // Includes the test flatbread.
 assert.ok(state.menu.every(m => state.recipes.some(line => line.dish === m.id)))
 console.log('Expanded menu and repeat installation passed.')

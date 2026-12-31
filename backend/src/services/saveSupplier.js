@@ -21,3 +21,10 @@ export async function saveSupplier({ run, create }, command) {
   requireValue(result.rowCount, 'Supplier not found.')
   return id(command.id)
 }
+
+// Run inside the parent transaction so a failed product never leaves an orphan supplier.
+export async function resolveSupplier(db, command) {
+  if (command.preferred_supplier === 'new')
+    return saveSupplier(db, { name: command.supplierName, phone: command.supplierPhone })
+  return command.preferred_supplier ? id(command.preferred_supplier) : null
+}

@@ -2,6 +2,24 @@
 
 Run `./scripts/start.sh` from the repository root. Open [KitchenPulse](http://127.0.0.1:8080) and [Grafana](http://127.0.0.1:3000/d/pulse) side by side. Docker builds Node.js and React. The console refreshes every five seconds, and Grafana refreshes every ten seconds. Allow for streaming delay.
 
+## Staff sign-in
+
+The first console build creates three random passwords in the ignored local file `.stream.env`. Keep this file private. From a Terminal in the project directory, run the command for the account you want. On macOS this copies the password to the clipboard. Other platforms print it in the terminal.
+
+| Account | Command | Access |
+|---|---|---|
+| Manager | `./scripts/staff-password manager` | Full sidebar, reports, stock, purchasing and all station actions |
+| POS | `./scripts/staff-password pos` | Enter orders, monitor active tickets and the last 24 hours of closed tickets, confirm, cancel before prep, serve and complete |
+| Kitchen | `./scripts/staff-password kitchen` | See incoming orders, start prep, mark ready, check stock and record waste |
+
+Open separate fresh tabs at [KitchenPulse](http://127.0.0.1:8080) to try the three roles together. Choose an account and paste its password. A tab stores a session identifier. The corresponding secret is in an HttpOnly cookie. Express checks the session, filters reads and authorizes each action. Sessions expire after 12 hours or on server restart. Use **Sign out** when handing over a station. To rotate a password, replace the appropriate STAFF_ value in `.stream.env` with a fresh random hex string of at least 18 characters and run `./scripts/console.sh`.
+
+**Live tracking** preserves the cashier's draft cart while checking progress. Switching between tabs does not submit an order. Kitchen staff can use **Log waste** from the ticket board or **Stock**. The amount cannot exceed unreserved stock. Use synthetic data for this demo.
+
+## Preferred suppliers
+
+In **Inventory → Add ingredient** or **Menu management → Add dish**, choose a preferred supplier or **+ Custom supplier** and enter a name and optional phone. Saving creates both records in the same transaction. **Inventory → Edit** changes a preference. **Buy** preselects the ingredient's supplier. A **New purchase** can use a different supplier. Only receiving stock changes physical quantities.
+
 ## Follow one dish
 
 1. In **Recipes**, check the Margherita ingredients. One portion uses 250 g dough, 60 g sauce, 100 g mozzarella and 5 g basil.
@@ -33,4 +51,4 @@ See the [folder guide](project-structure.md) to trace an order from the browser 
 
 [Menu setup](../database/console/menu.sql) extends the original four dishes with 14 sample items and posts opening deliveries once under KP-MENU-01. Selected dish names, prices and ingredient descriptions reference [Sicily by T’s menu](https://www.sicily.com.np/menus). Portions, preparation, suppliers and costs are illustrative. The Unsplash images in `frontend/public/food` are examples. Each filename stem is the photo ID at `https://images.unsplash.com/photo-{id}`. Replace them with restaurant photos before deployment.
 
-Keep this local single-restaurant demo on loopback. It has no staff authentication, payment processing, refunds or post-preparation voids. Completing a ticket records the sale value without verifying payment. Before sharing access, implement roles, audit identities, payment reconciliation, backups and paginated queries. Use synthetic guest names.
+Keep this local single-restaurant demo on loopback. Accounts are shared per role and sessions live in one Express process. Anyone with local access to the secrets file can access all accounts. Grafana has separate access settings. There is no payment processing, refund or post-preparation void workflow. Completing a ticket records the sale value without verifying payment. Before sharing access, implement individual staff identities, TLS, audit logs, payment reconciliation, backups and paginated queries. Use synthetic guest names.
