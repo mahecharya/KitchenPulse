@@ -4,6 +4,8 @@
 
 **Real-time ingredient inventory and waste tracking for a Kathmandu pizza restaurant.** A Margherita sale creates four stock movements. Follow each one from PostgreSQL through Kafka and Flink to a live Grafana dashboard.
 
+[Read the 28-page KitchenPulse rebuild guide (PDF)](output/pdf/KitchenPulse-Rebuild-Guide.pdf)
+
 [Download the short demo](https://raw.githubusercontent.com/mahecharya/KitchenPulse/main/docs/media/demo.mp4) · [Dashboard screenshot](docs/media/dashboard.png) · [Flink jobs](docs/media/flink.png) · [Step-by-step walkthrough](docs/learn.md)
 
 ![A delivery clears the mozzarella alert as the eighteenth sale reaches Grafana](docs/media/demo.gif)
