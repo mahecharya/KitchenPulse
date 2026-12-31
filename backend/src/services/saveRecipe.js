@@ -1,0 +1,33 @@
+import { name, id, amount, lines, requireValue } from './validation.js'
+
+export async function saveRecipe({ run, create, stock }, command) {
+  amount(command.price, 2)
+  let dish
+  if (command.id) {
+    dish = id(command.id)
+    const result = await run(
+      'UPDATE menu_items SET price_npr=$1,active=$2 WHERE menu_item_id=$3',
+      command.price,
+      command.active,
+      dish,
+    )
+    requireValue(result.rowCount, 'Dish not found.')
+    await run('DELETE FROM recipes WHERE menu_item_id=$1', dish)
+  } else {
+    dish = await create(
+      'INSERT INTO menu_items(item_name,price_npr) VALUES($1,$2) RETURNING menu_item_id id',
+      name(command.name),
+      command.price,
+    )
+  }
+  for (const line of lines(command)) {
+    await stock(line.id, line.qty)
+    await run(
+      'INSERT INTO recipes(menu_item_id,ingredient_id,quantity) VALUES($1,$2,$3)',
+      dish,
+      line.id,
+      line.qty,
+    )
+  }
+  return dish
+}

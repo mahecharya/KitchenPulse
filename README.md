@@ -10,6 +10,17 @@
 
 In the recording, only 65 g of mozzarella remain. A 1,200 g delivery arrives and a pizza uses 100 g. The balance reaches **1,165 g**, the reorder alert clears, and the dashboard shows **18 sale lines**. All data is synthetic.
 
+## Find your way around the repository
+
+Start with the [folder guide and order walkthrough](docs/project-structure.md).
+
+| Area | Entry point |
+|---|---|
+| [Frontend](frontend/) | [React screens](frontend/src/App.jsx) |
+| [Backend](backend/) | [Express server](backend/src/server.js) |
+| [Database](database/) | [PostgreSQL schema](database/init/) |
+| [Streaming](src/main/java/np/kitchenpulse/) | [Flink CDC](src/main/java/np/kitchenpulse/Capture.java) |
+
 ## Restaurant console
 
 Start the stack with `./scripts/start.sh` and open [KitchenPulse](http://127.0.0.1:8080). React and Express run in one local Docker service. The kitchen writes to the demo PostgreSQL database. Java continues to run stream processing.
@@ -104,6 +115,6 @@ GitHub Actions runs the Java tests, database suite, Compose validation and Pytho
 
 This is a single-node learning deployment. Kafka has one partition and replica. Inventory writes serialize within PostgreSQL. ClickHouse receives synchronous inserts per movement, and dashboard queries deduplicate by movement ID. Large workloads would require batching, retention planning, authenticated endpoints, backups and failover tests. A dashboard may briefly show part of a multi-ingredient transaction during catch-up.
 
-The forecast is a seven-day sales-consumption baseline. It excludes preparation inputs and cannot estimate missed sales during stockouts. Thresholds are sample business rules in [management/levels.sql](management/levels.sql). Zero disables alerts. Run `scripts/analytics` after threshold or catalog changes. Alerts stay local in Prometheus and Grafana. No external notifications are configured.
+The forecast is a seven-day sales-consumption baseline. It excludes preparation inputs and cannot estimate missed sales during stockouts. Thresholds are sample business rules in [database/console/levels.sql](database/console/levels.sql). Zero disables alerts. Run `scripts/analytics` after threshold or catalog changes. Alerts stay local in Prometheus and Grafana. No external notifications are configured.
 
 See [inventory workflow](docs/inventory.md) for the transactional model, example SQL and supported operations.

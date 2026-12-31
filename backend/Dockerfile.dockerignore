@@ -1,0 +1,10 @@
+**
+!frontend/
+!frontend/package*.json
+!frontend/index.html
+!frontend/src/
+!frontend/src/**
+!backend/
+!backend/package*.json
+!backend/src/
+!backend/src/**

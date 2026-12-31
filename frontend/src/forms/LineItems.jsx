@@ -1,0 +1,80 @@
+import React from 'react'
+import { Plus, X } from 'lucide-react'
+import { money, byId } from '../utils/restaurant.js'
+
+const emptyLine = () => ({ id: '', qty: '', cost: '' })
+export default function LineItems({ type, restaurant, command, patch, update, select }) {
+  const ordering = type === 'order'
+  const purchase = type === 'purchase'
+  const ingredientById = (id) => byId(restaurant.stock, id)
+  return (
+    <div className="lines">
+      <b>
+        {ordering
+          ? 'Order items'
+          : type === 'batch'
+            ? 'Ingredients consumed'
+            : purchase
+              ? 'Purchase lines'
+              : 'Ingredients per portion'}
+      </b>
+      {command.lines.map((line, i) => {
+        const obj = ordering ? byId(restaurant.menu, line.id) : ingredientById(line.id)
+        return (
+          <div key={i} className="line">
+            <label>
+              {ordering ? 'Dish' : 'Ingredient'}
+              {select(
+                ordering ? restaurant.menu.filter((m) => m.active) : restaurant.stock,
+                line.id,
+                (id) => update(i, ordering ? { id, cost: byId(restaurant.menu, id)?.price } : { id }),
+                ordering ? 'dish' : 'item',
+              )}
+            </label>
+            <label>
+              {ordering ? 'Portions' : 'Qty ' + (obj?.unit || '')}
+              <input
+                type="number"
+                required
+                step={ordering || obj?.unit === 'piece' ? 1 : 0.001}
+                min={ordering || obj?.unit === 'piece' ? 1 : 0.001}
+                value={line.qty}
+                onChange={(e) => update(i, { qty: e.target.value })}
+              />
+            </label>
+            {purchase && (
+              <label>
+                Cost (Rs.)
+                <input
+                  type="number"
+                  required
+                  step=".01"
+                  min="0"
+                  value={line.cost}
+                  onChange={(e) => update(i, { cost: e.target.value })}
+                />
+              </label>
+            )}
+            {ordering && <span>{money(line.cost * line.qty || 0)}</span>}
+            <button
+              type="button"
+              aria-label="Remove line"
+              disabled={command.lines.length === 1}
+              onClick={() => patch({ lines: command.lines.filter((_, j) => i !== j) })}
+            >
+              <X size={17} />
+            </button>
+          </div>
+        )
+      })}
+      <button
+        className="link"
+        type="button"
+        onClick={() => patch({ lines: [...command.lines, { ...emptyLine(), qty: ordering ? 1 : '' }] })}
+      >
+        <Plus />
+        Add {ordering ? 'dish' : 'ingredient'}
+      </button>
+    </div>
+  )
+}

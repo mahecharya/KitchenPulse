@@ -13,10 +13,12 @@ Run `./scripts/start.sh` from the repository root. Open [KitchenPulse](http://12
 
 ## Code tour
 
-- [React](../management/web/main.jsx) renders the sidebar, overview, record tables and forms. Each form holds a stable reference for retries.
-- [Express](../management/server.js) serves the built React app and handles JSON requests. The browser never connects directly to the database. The read endpoint uses a single PostgreSQL snapshot.
-- [Queries](../management/queries.js) feed the screens. [Transaction handlers](../management/transactions.js) validate quantities and issue parameterized SQL using one connection per transaction. The existing PostgreSQL triggers post ledger entries.
-- [Dockerfile](../management/Dockerfile) builds React with Vite and runs Express as a non-root user. [Setup](../management/setup.sql) grants the demo console role access to the required tables. The generated password stays in the ignored local environment file.
+See the [folder guide](project-structure.md) to trace an order from the browser to the ledger.
+
+- [React](../frontend/src/App.jsx) renders the sidebar, overview, record tables and forms. Each form holds a stable reference for retries.
+- [Express](../backend/src/app.js) serves the built React app and handles JSON requests. The browser never connects directly to the database. The read endpoint uses a single PostgreSQL snapshot.
+- [Queries](../backend/src/repositories/restaurantQueries.js) feed the screens. [Transaction handlers](../backend/src/services/transactions.js) validate quantities and issue parameterized SQL using one connection per transaction. The existing PostgreSQL triggers post ledger entries.
+- [Dockerfile](../backend/Dockerfile) builds React with Vite and runs Express as a non-root user. [Setup](../database/console/setup.sql) grants the demo console role access to the required tables. The generated password stays in the ignored local environment file.
 - After editing the app, run `scripts/console.sh` against the running demo to rebuild just the console. Run `tests/run_console_tests.sh` for isolated transaction tests. Use `scripts/stop.sh` to stop the demo with Flink savepoints.
 
 ## Scope

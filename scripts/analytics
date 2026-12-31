@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 scripts/ch --multiquery < database/analytics/views.sql
-scripts/pg < management/levels.sql
+scripts/pg < database/console/levels.sql
 scripts/pg -Atc "SELECT json_build_object('ingredient_id',ingredient_id,'name',ingredient_name,
     'unit',base_unit,'minimum',minimum)
     FROM ingredients JOIN reorder_levels USING(ingredient_id)" | scripts/ch -q 'INSERT INTO kitchen.catalog FORMAT JSONEachRow'

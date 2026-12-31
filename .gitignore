@@ -23,4 +23,4 @@ target/
 .resume/
 
 node_modules/
-management/web/dist/
+frontend/dist/
